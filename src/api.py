@@ -420,14 +420,17 @@ class API(BaseObject):
         @classmethod
         def _generate_tdesktop_app_version(cls):
             app_versions = [
+                "6.9.4",
+                "6.9.3",
+                # ^ layer 227 (telethon 1.44.0)
                 # "6.4.2",
                 # "6.4.1",
                 # "6.4.0",
                 # ^ layer 221 after 10/10/2025
-                "6.2.6",
-                "6.2.5",
-                "6.2.4",
-                "6.2.3",
+                # "6.2.6",
+                # "6.2.5",
+                # "6.2.4",
+                # "6.2.3",
                 # ^ layer 216 after 10/10/2025
 
                 # "6.0.2",
