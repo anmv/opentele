@@ -14,6 +14,14 @@ import typing
 _T = TypeVar("_T")
 _RT = TypeVar("_RT")
 
+_TDESKTOP_DEFAULT_LAYER = 227
+_TDESKTOP_APP_VERSIONS = {
+    227: ["6.9.3"],
+    229: ["7.2.8", "7.2.9"],
+    233: ["7.4.4"],
+}
+_IOS_LAYER = 233
+
 
 class BaseAPIMetaClass(BaseMetaClass):
     """Super high level tactic metaclass"""
@@ -247,7 +255,9 @@ class APIData(object, metaclass=BaseAPIMetaClass):
         self.get_cls().CustomInitConnectionList.append(self)
 
     @classmethod
-    def Generate(cls: Type[_T], unique_id: str = None) -> _T:
+    def Generate(
+            cls: Type[_T], unique_id: str = None, *, layer: Optional[int] = None
+    ) -> _T:
         """
         Generate random device model and system version
 
@@ -256,9 +266,14 @@ class APIData(object, metaclass=BaseAPIMetaClass):
                 The unique ID to generate - can be anything.\\
                 This will be used to ensure that it will generate the same data everytime.\\
                 If not set then the data will be randomized each time we runs it.
+
+            layer (Optional[int]):
+                Select a Telegram iOS release for the given TL layer.
+                The legacy profile is used when the layer is omitted.
         
         ### Raises:
             `NotImplementedError`: Not supported for web browser yet
+            `ValueError`: The requested layer is unavailable for this profile.
 
         ### Returns:
             `APIData`: Return a copy of the api with random device data
@@ -271,6 +286,23 @@ class APIData(object, metaclass=BaseAPIMetaClass):
             client.start()
         ```
         """
+        if layer is not None:
+            if cls != API.TelegramIOS:
+                raise ValueError(f"{cls.__name__} does not support selecting a layer.")
+            if layer != _IOS_LAYER:
+                raise ValueError(
+                    f"Unsupported Telegram iOS layer {layer}. Supported layer is {_IOS_LAYER}."
+                )
+            device_info = SystemInfo._hashtovalue(
+                SystemInfo._strtohashid(unique_id), iOSDeivce.layer_devices
+            )
+            # release-13.2 build 36535 has an empty iOS suffix in MTApiEnvironment.
+            return cls(
+                device_model=device_info.model,
+                system_version=device_info.version,
+                app_version="13.2 (36535) ",
+            )
+
         if cls == API.TelegramAndroid or cls == API.TelegramAndroidX:
             deviceInfo = AndroidDevice.RandomDevice(unique_id)
 
@@ -341,7 +373,7 @@ class API(BaseObject):
             api_hash (`str`)         : `"b18441a1ff607e10a989891a5462e627"`
             device_model (`str`)     : `"Desktop"`
             system_version (`str`)   : `"Windows 10"`
-            app_version (`str`)      : `"3.4.3 x64"`
+            app_version (`str`)      : `"6.9.3 x64"`
             lang_code (`str`)        : `"en"`
             system_lang_code (`str`) : `"en-US"`
             lang_pack (`str`)        : `"tdesktop"`
@@ -354,7 +386,7 @@ class API(BaseObject):
         api_hash = "b18441a1ff607e10a989891a5462e627"
         device_model = "Desktop"
         system_version = "Windows 10"
-        app_version = "5.16.5 x64"
+        app_version = f"{_TDESKTOP_APP_VERSIONS[_TDESKTOP_DEFAULT_LAYER][0]} x64"
         lang_code = "en"
         system_lang_code = "en-US"
         lang_pack = "tdesktop"
@@ -362,7 +394,8 @@ class API(BaseObject):
         @typing.overload
         @classmethod
         def Generate(
-                cls: Type[_T], system: str = "windows", unique_id: str = None
+                cls: Type[_T], system: str = "windows", unique_id: str = None,
+                *, layer: Optional[int] = None,
         ) -> _T:
             """
             Generate random TelegramDesktop devices
@@ -375,6 +408,10 @@ class API(BaseObject):
                     The unique ID to generate - can be anything.\\
                     This ID will be used to ensure that it will generate the same data every single time.\\
                     If not set then the data will be randomized each time we runs it.
+
+                layer (Optional[int]):
+                    Select a stable Desktop release for TL layer 227, 229 or 233.
+                    The legacy profile uses layer 227 when this argument is omitted.
             
             ### Returns:
                 `APIData`: Return a copy of the api with random device data
@@ -402,91 +439,77 @@ class API(BaseObject):
 
         @typing.overload
         @classmethod
-        def Generate(cls: Type[_T], system: str = "macos", unique_id: str = None) -> _T:
-            pass
-
-        @typing.overload
-        @classmethod
-        def Generate(cls: Type[_T], system: str = "linux", unique_id: str = None) -> _T:
+        def Generate(
+                cls: Type[_T], system: str = "macos", unique_id: str = None,
+                *, layer: Optional[int] = None,
+        ) -> _T:
             pass
 
         @typing.overload
         @classmethod
         def Generate(
-                cls: Type[_T], system: str = "random", unique_id: str = None
+                cls: Type[_T], system: str = "linux", unique_id: str = None,
+                *, layer: Optional[int] = None,
+        ) -> _T:
+            pass
+
+        @typing.overload
+        @classmethod
+        def Generate(
+                cls: Type[_T], system: str = "random", unique_id: str = None,
+                *, layer: Optional[int] = None,
         ) -> _T:
             pass
 
         @classmethod
-        def _generate_tdesktop_app_version(cls):
-            app_versions = [
-                "6.9.4",
-                "6.9.3",
-                # ^ layer 227 (telethon 1.44.0)
-                # "6.4.2",
-                # "6.4.1",
-                # "6.4.0",
-                # ^ layer 221 after 10/10/2025
-                # "6.2.6",
-                # "6.2.5",
-                # "6.2.4",
-                # "6.2.3",
-                # ^ layer 216 after 10/10/2025
-
-                # "6.0.2",
-                # "6.0.1",
-                # "6.0.0",
-                # "5.16.6",
-                # "5.16.5",
-                # "5.16.4",
-                # "5.16.3",
-                # "5.16.2",
-                # "5.16.1",
-                # "5.16.0",
-                # "5.15.4",
-                # "5.15.3",
-                # "5.15.2",
-                # "5.15.1",
-                # "5.15.0",
-                # "5.14.3",
-                # "5.14.2",
-                # "5.14.1",
-                # "5.14.0",
-                # "5.13.1",
-                # "5.13.0",
-                # "5.12.6",
-                # "5.12.5",
-                # "5.12.4",
-                # "5.12.3",
-                # "5.12.2",
-                # "5.12.1",
-                # "5.12.0"
-            ]
-            return f'{random.choice(app_versions)} x64'
+        def _generate_tdesktop_app_version(cls, layer: int, unique_id: Optional[str]) -> str:
+            app_versions = _TDESKTOP_APP_VERSIONS.get(layer)
+            if app_versions is None:
+                supported_layers = ", ".join(str(value) for value in _TDESKTOP_APP_VERSIONS)
+                raise ValueError(
+                    f"Unsupported Telegram Desktop layer {layer}. "
+                    f"Supported layers are {supported_layers}."
+                )
+            if unique_id is None:
+                return random.choice(app_versions)
+            return SystemInfo._hashtovalue(SystemInfo._strtohashid(unique_id), app_versions)
 
         @classmethod
-        def Generate(cls: Type[_T], system: str = None, unique_id: str = None) -> _T:
-
-            validList = ["windows", "macos", "linux"]
-            if system == None or system not in validList:
+        def Generate(
+                cls: Type[_T], system: str = None, unique_id: str = None,
+                *, layer: Optional[int] = None,
+        ) -> _T:
+            """Generate a Desktop profile for the given TL layer or legacy layer 227."""
+            layer = _TDESKTOP_DEFAULT_LAYER if layer is None else layer
+            app_version = cls._generate_tdesktop_app_version(layer, unique_id)
+            device_types = {"windows": WindowsDevice, "macos": macOSDevice, "linux": LinuxDevice}
+            valid_systems = list(device_types)
+            if system not in valid_systems:
                 system = SystemInfo._hashtovalue(
-                    SystemInfo._strtohashid(unique_id), validList
+                    SystemInfo._strtohashid(unique_id), valid_systems
                 )
 
-            system = system.lower()
+            supported_devices = None
+            suffix = " x64"
+            if layer != _TDESKTOP_DEFAULT_LAYER:
+                suffix, supported_devices = {
+                    "windows": (" x64", WindowsDevice.layer_devices),
+                    "macos": (" arm64", macOSDevice.layer_devices),
+                    "linux": ("", None),
+                }[system]
 
-            if system == "windows":
-                deviceInfo = WindowsDevice.RandomDevice(unique_id)
-
-            elif system == "macos":
-                deviceInfo = macOSDevice.RandomDevice(unique_id)
-
+            if supported_devices is None:
+                device_info = device_types[system].RandomDevice(unique_id)
             else:
-                deviceInfo = LinuxDevice.RandomDevice(unique_id)
+                device_info = SystemInfo._hashtovalue(
+                    SystemInfo._strtohashid(unique_id), supported_devices
+                )
 
-            return cls(device_model=deviceInfo.model,
-                       system_version=deviceInfo.version,
-                       app_version=cls._generate_tdesktop_app_version())
+            return cls(
+                device_model=device_info.model,
+                system_version=device_info.version,
+                app_version=app_version + suffix,
+            )
 
     class TelegramAndroid(APIData):
         """

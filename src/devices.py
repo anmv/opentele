@@ -1012,6 +1012,12 @@ class GeneralDesktopDevice(SystemInfo):
 class WindowsDevice(GeneralDesktopDevice):
     system_versions = ["Windows 11", "Windows 10", "Windows 8", "Windows 8.1", "Windows 7"]
 
+    layer_devices = [
+        DeviceInfo("Surface Laptop 5", "Windows 11 x64"),
+        DeviceInfo("Latitude 5440", "Windows 11 x64"),
+        DeviceInfo("ThinkPad T14 Gen 3", "Windows 11 x64"),
+    ]
+
     deviceList: List[DeviceInfo] = []
 
     @classmethod
@@ -1103,6 +1109,13 @@ class LinuxDevice(GeneralDesktopDevice):
 
 
 class macOSDevice(GeneralDesktopDevice):
+    # These profiles represent Apple Silicon models from 2020 or 2021.
+    layer_devices = [
+        DeviceInfo("MacBook Air", "macOS 15.8.3"),  # M1, 2020
+        DeviceInfo("MacBook Pro", "macOS 26.7.3"),  # 14-inch, M1 Pro, 2021
+        DeviceInfo("Mac mini", "macOS 27.2.1"),  # M1, 2020
+    ]
+
     deviceList: List[DeviceInfo] = []
 
     # Total: 54 device models, update Jan 10th 2022
@@ -1770,6 +1783,16 @@ class AndroidDevice(SystemInfo):
 
 
 class iOSDeivce(SystemInfo):
+    layer_devices = [
+        DeviceInfo("iPhone 15", "26.7.3"),
+        DeviceInfo("iPhone 16 Pro", "26.7.3"),
+        DeviceInfo("iPhone 17", "27.2.1"),
+        DeviceInfo("iPhone Air", "27.2.1"),
+        DeviceInfo("iPhone 18 Pro", "27.2.1"),
+        DeviceInfo("iPhone 18 Pro Max", "27.2.1"),
+        DeviceInfo("iPhone Duo", "27.2.1"),
+    ]
+
     device_models = {
         11: ["", " Pro", " Pro Max"],
         12: [" mini", "", " Pro", " Pro Max"],
