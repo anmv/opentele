@@ -15,10 +15,14 @@ _T = TypeVar("_T")
 _RT = TypeVar("_RT")
 
 _TDESKTOP_DEFAULT_LAYER = 227
+# Stable releases with the same api.tl as Telethon for each layer.
 _TDESKTOP_APP_VERSIONS = {
     227: ["6.9.3"],
-    229: ["7.2.8", "7.2.9"],
-    233: ["7.4.4"],
+    229: [
+        "7.1.1", "7.1.2", "7.1.3", "7.1.4", "7.1.5",
+        "7.2.5", "7.2.7", "7.2.8", "7.2.9",
+    ],
+    233: ["7.4.0", "7.4.1", "7.4.2", "7.4.3", "7.4.4"],
 }
 _IOS_LAYER = 233
 

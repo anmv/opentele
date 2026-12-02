@@ -7,6 +7,15 @@ from src.api import API
 from src.devices import AndroidDevice, LinuxDevice, SystemInfo, WindowsDevice, iOSDeivce, macOSDevice
 
 
+DESKTOP_RELEASES = {
+    227: ["6.9.3"],
+    229: [
+        "7.1.1", "7.1.2", "7.1.3", "7.1.4", "7.1.5",
+        "7.2.5", "7.2.7", "7.2.8", "7.2.9",
+    ],
+    233: ["7.4.0", "7.4.1", "7.4.2", "7.4.3", "7.4.4"],
+}
+
 profile_values = attrgetter(
     "api_id", "api_hash", "device_model", "system_version", "app_version",
     "lang_code", "system_lang_code", "lang_pack",
@@ -42,24 +51,27 @@ def test_desktop_legacy_calls_keep_device_selection(system, device_type):
     assert profile_values(explicit) == profile_values(legacy)
 
 
-@pytest.mark.parametrize("version_index,version", [(0, "7.2.8"), (1, "7.2.9")])
-def test_desktop_229_random_choice_uses_both_stable_releases(monkeypatch, version_index, version):
+@pytest.mark.parametrize("layer,releases", DESKTOP_RELEASES.items())
+def test_desktop_random_choice_uses_every_stable_release(monkeypatch, layer, releases):
+    choices = iter(releases)
+
     def choose(versions):
-        assert versions == ["7.2.8", "7.2.9"]
-        return versions[version_index]
+        assert versions == releases
+        return next(choices)
 
     monkeypatch.setattr(random, "choice", choose)
-    assert API.TelegramDesktop.Generate("windows", layer=229).app_version == f"{version} x64"
+    for version in releases:
+        assert API.TelegramDesktop.Generate("windows", layer=layer).app_version == f"{version} x64"
 
 
-@pytest.mark.parametrize("layer,versions", [(229, {"7.2.8", "7.2.9"}), (233, {"7.4.4"})])
+@pytest.mark.parametrize("layer", [229, 233])
 @pytest.mark.parametrize("system,suffix,os_prefix", [
     ("windows", " x64", "Windows 11 x64"),
     ("macos", " arm64", "macOS "),
     ("linux", "", "Linux "),
 ])
 def test_desktop_versions_and_platforms_are_repeatable(
-        monkeypatch, layer, versions, system, suffix, os_prefix):
+        monkeypatch, layer, system, suffix, os_prefix):
     def unexpected_choice(_versions):
         pytest.fail("The app version should depend on the supplied unique ID.")
 
@@ -68,7 +80,7 @@ def test_desktop_versions_and_platforms_are_repeatable(
     profile = API.TelegramDesktop.Generate(system, unique_id, layer=layer)
     repeated = API.TelegramDesktop.Generate(system, unique_id, layer=layer)
 
-    assert profile.app_version in {version + suffix for version in versions}
+    assert profile.app_version in {version + suffix for version in DESKTOP_RELEASES[layer]}
     assert profile.system_version.startswith(os_prefix)
     assert profile.lang_pack == "tdesktop"
     assert profile_values(repeated) == profile_values(profile)
